@@ -13,6 +13,43 @@ type Service struct{}
 
 func NewService() *Service { return &Service{} }
 
+// Usage: gitsquish init <remote-url>
+func (s *Service) Init(remoteURL string) error {
+	readme, err := os.OpenFile("README.md", os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0666)
+	if err != nil {
+		return fmt.Errorf("open README.md: %w", err)
+	}
+	_, writeErr := readme.WriteString("# test\n")
+	closeErr := readme.Close()
+	if writeErr != nil {
+		return fmt.Errorf("append to README.md: %w", writeErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close README.md: %w", closeErr)
+	}
+
+	commands := [][]string{
+		{"init"},
+		{"add", "README.md"},
+		{"commit", "-m", "first commit"},
+		{"branch", "-M", "main"},
+		{"remote", "add", "origin", remoteURL},
+		{"push", "-u", "origin", "main"},
+	}
+	for _, args := range commands {
+		_, err := s.RunCommand(args)
+		if err != nil {
+			exitErr, ok := err.(*exec.ExitError)
+			if ok && len(exitErr.Stderr) > 0 {
+				return fmt.Errorf("git %s failed: %s: %w", args[0], strings.TrimSpace(string(exitErr.Stderr)), err)
+			}
+			return fmt.Errorf("git %s failed: %w", args[0], err)
+		}
+	}
+	fmt.Println("Pushed main and set its upstream to origin/main.")
+	return nil
+}
+
 // Usage: gitsquish ship -m "commit message"
 func (s *Service) Ship(message string) error {
 	args := []string{"add", "."}

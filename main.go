@@ -14,6 +14,7 @@ func main() {
 		fmt.Println(`Usage: gitsquish <command>
 
 Commands:
+  init <remote-url>  Create a README, initialize Git, and push main
   ship -m "message"  Stage, commit, and push changes
   stats              Show commit counts and contributors`)
 		return
@@ -21,6 +22,16 @@ Commands:
 
 	command := args[1]
 	switch command {
+	case "init":
+		if len(args) != 3 || args[2] == "" {
+			fmt.Fprintln(os.Stderr, "Usage: gitsquish init <remote-url>")
+			os.Exit(1)
+		}
+		err := service.Init(args[2])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
 	case "ship":
 		shipFlags := flag.NewFlagSet("ship", flag.ExitOnError)
 		message := shipFlags.String("m", "", "Commit Message")
